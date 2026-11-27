@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Katalog Muzyczny</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 30px; color: #333; position: relative; }
+
+        .api-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2d3436;
+            color: white;
+            padding: 10px 15px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        .api-btn:hover {
+            background: #636e72;
+        }
+
+        .card { background: white; padding: 20px; border-radius: 8px; max-width: 600px; margin: 40px auto 20px auto; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        input[type="text"] { padding: 8px; width: 60%; margin-right: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; background: white; }
+        button { padding: 8px 15px; background: #6c5ce7; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #5849be; }
+        .item { border-bottom: 1px solid #eee; padding: 12px 0; }
+        .filters-section { margin-top: 15px; padding-top: 10px; border-top: 1px solid #eee; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+        .fav-square {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #b2bec3;
+            border-radius: 3px;
+            margin-left: 10px;
+            vertical-align: middle;
+            background-color: #ffffff;
+        }
+        .fav-square.is-favorite {
+            background-color: #fdcb6e;
+            border-color: #f39c12;
+        }
+        #loading { color: #e67e22; display: none; font-weight: bold; margin-top: 10px; }
+        #error { color: #d63031; font-weight: bold; margin-top: 10px; }
+        #item-form { display: grid; gap: 10px; }
+        #item-form label { display: grid; gap: 4px; }
+        #item-form input:not([type="checkbox"]), #item-form textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        #item-form .favorite-label { display: block; }
+        #form-message { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <a href="/api/utwory/" target="_blank" class="api-btn">Pokaż API (JSON)</a>
+
+    <div class="card">
+        <h1>Katalog Muzyki</h1>
+        <p>Wyszukaj wykonawcę, aby zobaczyć jego albumy, rok wydania i oceny (0-100).</p>
+
+        <div style="margin-bottom: 15px;">
+            <label for="wykonawcaFilter">wpisz wykonawcę:</label><br>
+            <input type="text" id="wykonawcaFilter" list="autorzyList" placeholder="Podaj wykonawcę...">
+            <datalist id="autorzyList"></datalist>
+            <button id="loadBtn">Szukaj</button>
+        </div>
+        
+        <div class="filters-section">
+            <label>
+                <input type="checkbox" id="ulubioneFilter"> Ulubione
+            </label>
+            <div>
+                <label for="sortSelect">Sortuj:</label>
+                <select id="sortSelect">
+                    <option value="">Domyślnie</option>
+                    <option value="rok_asc">Rok wydania(rosnąco)</option>
+                    <option value="rok_desc">Rok wydania(malejąco)</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="loading">Pobieranie danych...</div>
+        <div id="error"></div>
+        <div id="results"></div>
+    </div>
+
+    <div class="card">
+        <h2>Dodaj album</h2>
+        <form id="item-form" method="post" action="{% url 'api_dodaj_utwor' %}">
+            {% csrf_token %}
+            <label>Wykonawca: <input type="text" name="wykonawca" maxlength="150" required></label>
+            <label>Tytuł albumu: <input type="text" name="tytul" maxlength="150" required></label>
+            <label>Gatunek: <input type="text" name="gatunek" maxlength="50" required></label>
+            <label>Rok wydania: <input type="number" name="rok_wydania" min="1" max="9999" value="2020" required></label>
+            <label>Ocena (0–100): <input type="number" name="ocena" min="0" max="100" required></label>
+            <label>Opinia: <textarea name="opisowa_ocena" rows="3"></textarea></label>
+            <label class="favorite-label"><input type="checkbox" name="ulubiony"> Ulubiony</label>
+            <button type="submit">Dodaj</button>
+        </form>
+        <p id="form-message" role="status"></p>
+    </div>
+
+    <script>
+        const loadBtn = document.getElementById('loadBtn');
+        const resultsDiv = document.getElementById('results');
+        const loadingDiv = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        const wykonawcaFilter = document.getElementById('wykonawcaFilter');
+        const ulubioneFilter = document.getElementById('ulubioneFilter');
+        const sortSelect = document.getElementById('sortSelect');
+        const autorzyList = document.getElementById('autorzyList');
+
+        function pobierzAutorow() {
+            return fetch('/api/autorzy/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.authors) {
+                        autorzyList.replaceChildren();
+                        data.authors.forEach(autor => {
+                            const option = document.createElement('option');
+                            option.value = autor;
+                            autorzyList.appendChild(option);
+                        });
+                    }
+                })
+                .catch(err => console.error('Nie udało się pobrać listy autorów:', err));
+
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            pobierzAutorow();
+            pobierzUtwory();
+        });
+
+        function pobierzUtwory() {
+            loadingDiv.style.display = 'block';
+            errorDiv.textContent = '';
+            resultsDiv.replaceChildren();
+
+            const wykonawca = wykonawcaFilter.value.trim();
+            const tylkoUlubione = ulubioneFilter.checked;
+            const sortowanie = sortSelect.value;
+
+            let url = '/api/utwory/?';
+            if (wykonawca) {
+                url += `wykonawca=${encodeURIComponent(wykonawca)}&`;
+            }
+            if (tylkoUlubione) {
+                url += `ulubiony=true&`;
+            }
+            if (sortowanie) {
+                url += `sort=${sortowanie}&`;
+            }
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Błąd serwera: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    loadingDiv.style.display = 'none';
+
+                    if (!data.items || data.items.length === 0) {
+                        resultsDiv.textContent = 'Brak rekordów spełniających kryteria.';
+                        return;
+                    }
+
+                    data.items.forEach(item => {
+                        const itemContainer = document.createElement('div');
+                        itemContainer.className = 'item';
+
+                        const titleEl = document.createElement('h3');
+                        titleEl.textContent = `${item.wykonawca} – "${item.tytul}"`;
+
+                        const favSquare = document.createElement('span');
+                        favSquare.className = 'fav-square';
+                        if (item.ulubiony) {
+                            favSquare.classList.add('is-favorite');
+                            favSquare.title = 'Ulubiony utwór'; 
+                        } else {
+                            favSquare.title = 'Zwykły utwór';
+                        }
+                        titleEl.appendChild(favSquare);
+
+                        const scoreEl = document.createElement('p');
+                        scoreEl.textContent = `Gatunek: ${item.gatunek} | Rok wydania: ${item.rok_wydania} | Ocena: ${item.ocena}`;
+
+                        const descEl = document.createElement('p');
+                        descEl.textContent = `Opinia: ${item.opis}`;
+
+                        itemContainer.appendChild(titleEl);
+                        itemContainer.appendChild(scoreEl);
+                        itemContainer.appendChild(descEl);
+                        resultsDiv.appendChild(itemContainer);
+                    });
+                })
+                .catch(err => {
+                    loadingDiv.style.display = 'none';
+                    errorDiv.textContent = 'Wystąpił błąd: ' + err.message;
+                });
+        }
+
+        
+        const form = document.querySelector('#item-form');
+        const message = document.querySelector('#form-message');
+        const submitBtn = form.querySelector('button[type="submit"]');
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const data = Object.fromEntries(new FormData(form).entries());
+            const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+            delete data.csrfmiddlewaretoken;
+            data.ulubiony = form.elements.ulubiony.checked;
+            submitBtn.disabled = true;
+            message.textContent = 'Zapisywanie...';
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.ok) {
+                    throw new Error(result.error || `Błąd HTTP ${response.status}`);
+                }
+                message.style.color = '#20743a';
+                message.textContent = 'Dodano album: ' + result.tytul;
+                form.reset();
+                
+                wykonawcaFilter.value = '';
+                ulubioneFilter.checked = false;
+                pobierzUtwory();
+                pobierzAutorow();
+            } catch (err) {
+                message.style.color = '#d63031';
+                message.textContent = 'Błąd: ' + err.message;
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        loadBtn.addEventListener('click', pobierzUtwory);
+        ulubioneFilter.addEventListener('change', pobierzUtwory);
+        sortSelect.addEventListener('change', pobierzUtwory);
+    </script>
+</body>
+</html>

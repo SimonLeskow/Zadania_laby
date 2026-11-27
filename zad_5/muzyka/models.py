@@ -9,7 +9,6 @@ class UtworMuzyczny(models.Model):
     ocena = models.IntegerField()
     opisowa_ocena = models.TextField(blank=True, null=True)
 
-
     ulubiony = models.BooleanField(default=False)
     data_dodania = models.DateTimeField(default=timezone.now)
 
