@@ -1,5 +1,5 @@
 """
-URL configuration for zad_6 project.
+URL configuration for zad_7 project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/6.1/topics/http/urls/
@@ -14,12 +14,10 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.urls import path
-from . import views
+from django.contrib import admin
+from django.urls import path, include
 
 urlpatterns = [
-    path('', views.index, name='index'),
-    path('api/utwory/', views.api_utwory, name='api_utwory'),
-    path('api/utwory/dodaj/', views.api_dodaj_utwor, name='api_dodaj_utwor'),
-    path('api/autorzy/', views.api_autorzy, name='api_autorzy'),
+    path('admin/', admin.site.urls),
+    path('', include('muzyka.urls')),
 ]

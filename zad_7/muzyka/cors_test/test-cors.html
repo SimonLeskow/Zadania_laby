@@ -1,0 +1,42 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Test CORS</title>
+</head>
+<body>
+
+    <h1>Test komunikacji CORS</h1>
+    <p>Frontend: http://127.0.0.1:5500</p>
+    <p>Backend: http://127.0.0.1:8000</p>
+
+    <button id="check">Sprawdź CORS</button>
+
+    <pre id="result"></pre>
+
+    <script>
+        document.querySelector("#check").onclick = async () => {
+            try {
+                const response = await fetch(
+                    "http://127.0.0.1:8000/api/cors-test/"
+                );
+
+                console.log("Status HTTP:", response.status);
+
+                const data = await response.json();
+
+                document.querySelector("#result").textContent =
+                    JSON.stringify(data, null, 2);
+
+            } catch (error) {
+                document.querySelector("#result").textContent =
+                    "Błąd odczytu odpowiedzi: " + error;
+
+                console.error(error);
+            }
+        };
+    </script>
+
+</body>
+</html>

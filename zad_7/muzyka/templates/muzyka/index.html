@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <title>Katalog i Oceny Muzyczne</title>
+    <title>Katalog Muzyczny</title>
     <style>
         body { font-family: Arial, sans-serif; background: #f8f9fa; margin: 30px; color: #333; position: relative; }
 
@@ -89,11 +89,11 @@
     </div>
 
     <div class="card">
-        <h2>Dodaj utwór</h2>
+        <h2>Dodaj album</h2>
         <form id="item-form" method="post" action="{% url 'api_dodaj_utwor' %}">
             {% csrf_token %}
             <label>Wykonawca: <input type="text" name="wykonawca" maxlength="150" required></label>
-            <label>Tytuł: <input type="text" name="tytul" maxlength="150" required></label>
+            <label>Tytuł albumu: <input type="text" name="tytul" maxlength="150" required></label>
             <label>Gatunek: <input type="text" name="gatunek" maxlength="50" required></label>
             <label>Rok wydania: <input type="number" name="rok_wydania" min="1" max="9999" value="2020" required></label>
             <label>Ocena (0–100): <input type="number" name="ocena" min="0" max="100" required></label>
@@ -192,7 +192,7 @@
                         scoreEl.textContent = `Gatunek: ${item.gatunek} | Rok wydania: ${item.rok_wydania} | Ocena: ${item.ocena}`;
 
                         const descEl = document.createElement('p');
-                        descEl.textContent = `Opinia: ${item.opis}`;
+                        descEl.textContent = `<script>Opinia: ${item.opis}`;
 
                         itemContainer.appendChild(titleEl);
                         itemContainer.appendChild(scoreEl);
@@ -229,9 +229,9 @@
                     throw new Error(result.error || `Błąd HTTP ${response.status}`);
                 }
                 message.style.color = '#20743a';
-                message.textContent = 'Dodano utwór: ' + result.tytul;
+                message.textContent = 'Dodano album: ' + result.tytul;
                 form.reset();
-                // Usuń filtry, aby nowy rekord był widoczny na liście.
+                
                 wykonawcaFilter.value = '';
                 ulubioneFilter.checked = false;
                 pobierzUtwory();

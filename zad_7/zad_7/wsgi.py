@@ -1,5 +1,5 @@
 """
-WSGI config for zad_6 project.
+WSGI config for zad_7 project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 
@@ -11,6 +11,6 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'zad_6.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'zad_7.settings')
 
 application = get_wsgi_application()

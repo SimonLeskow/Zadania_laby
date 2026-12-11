@@ -82,5 +82,5 @@ def api_dodaj_utwor(request):
     except (ValueError, ValidationError) as exc:
         return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
     except DatabaseError:
-        return JsonResponse({'ok': False, 'error': 'Nie udało się zapisać utworu.'}, status=500)
+        return JsonResponse({'ok': False, 'error': 'Nie udało się zapisać albumu.'}, status=500)
     return JsonResponse({'ok': True, 'id': utwor.id, 'wykonawca': utwor.wykonawca, 'tytul': utwor.tytul}, status=201)
